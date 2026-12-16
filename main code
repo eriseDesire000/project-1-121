@@ -1,0 +1,185 @@
+import tkinter as tk
+import pygame
+import random
+import time
+import matplotlib.pyplot as plt
+from matplotlib.animation import FuncAnimation
+import matplotlib as mp
+
+
+# 1. Define the functions as tasks for each button
+def task_one():
+    status_label.config(text="Status: Running Insertion Sort...")
+    root.update()
+
+    plt.style.use('fivethirtyeight')
+    n = 15
+    a = [i for i in range(1, n + 1)]
+    random.shuffle(a)
+
+    def insertionsort(a):
+        for j in range(1, len(a)):
+            key = a[j]
+            i = j - 1
+
+            while i >= 0 and a[i] > key:
+                a[i + 1] = a[i]
+                i -= 1
+                yield a
+            a[i + 1] = key
+            yield a
+
+    generator = insertionsort(a)
+
+    data_normalizer = mp.colors.Normalize()
+    color_map = mp.colors.LinearSegmentedColormap(
+        "my_map",
+        {
+            "red": [(0, 1.0, 1.0), (1.0, .5, .5)],
+            "green": [(0, 0.5, 0.5), (1.0, 0, 0)],
+            "blue": [(0, 0.50, 0.5), (1.0, 0, 0)]
+        }
+    )
+
+    fig, ax = plt.subplots()
+    rects = ax.bar(range(len(a)), a, align="edge",
+                   color=color_map(data_normalizer(range(n))))
+
+    ax.set_xlim(0, len(a))
+    ax.set_ylim(0, int(1.1 * len(a)))
+
+    text = ax.text(0.01, 0.95, "", transform=ax.transAxes)
+    iteration = [0]
+
+    def animate(A, rects, iteration):
+        for rect, val in zip(rects, A):
+            rect.set_height(val)
+        iteration[0] += 1
+        text.set_text("iterations : {}".format(iteration[0]))
+
+    anim = FuncAnimation(fig, func=animate,
+                         fargs=(rects, iteration), frames=generator, interval=50,
+                         repeat=False)
+
+    plt.show()
+    status_label.config(text="Status: Insertion Sort closed.")
+
+
+def task_two():
+    status_label.config(text="Status: Running Heap Sort...")
+    root.update()
+
+    pygame.init()
+    pygame.font.init()
+    startTime = time.time()
+
+    screen = pygame.display.set_mode((900, 650))
+    pygame.display.set_caption("SORTING VISUALISER")
+
+    run = True
+    width = 900
+    array = [0] * 151
+    arr_clr = [(0, 204, 102)] * 151
+    clr = [(0, 204, 102), (255, 0, 0), (0, 0, 153), (255, 102, 0)]
+    fnt = pygame.font.SysFont("comicsans", 30)
+    fnt1 = pygame.font.SysFont("comicsans", 20)
+
+    def generate_arr():
+        for i in range(1, 151):
+            arr_clr[i] = clr[0]
+            array[i] = random.randrange(1, 100)
+
+    generate_arr()
+
+    def refill():
+        screen.fill((255, 255, 255))
+        draw()
+        pygame.display.update()
+        pygame.time.delay(10)
+
+    def heapSort(array):
+        n = len(array)
+        for i in range(n // 2 - 1, -1, -1):
+            pygame.event.pump()
+            heapify(array, i, n)
+        for i in range(n - 1, 0, -1):
+            array[i], array[0] = array[0], array[i]
+            arr_clr[i] = clr[1]
+            refill()
+            heapify(array, 0, i)
+
+    def heapify(array, root, size):
+        left = root * 2 + 1
+        right = root * 2 + 2
+        largest = root
+        if left < size and array[left] > array[largest]:
+            largest = left
+        if right < size and array[right] > array[largest]:
+            largest = right
+        if largest != root:
+            arr_clr[largest] = clr[2]
+            arr_clr[root] = clr[2]
+            array[largest], array[root] = array[root], array[largest]
+            refill()
+            arr_clr[largest] = clr[0]
+            arr_clr[root] = clr[0]
+            heapify(array, largest, size)
+            refill()
+
+    def draw():
+        txt = fnt.render("SORT: PRESS 'ENTER'", 1, (0, 0, 0))
+        screen.blit(txt, (20, 20))
+        txt1 = fnt.render("NEW ARRAY: PRESS 'R'", 1, (0, 0, 0))
+        screen.blit(txt1, (20, 40))
+        txt2 = fnt1.render("ALGORITHM USED: HEAP SORT", 1, (0, 0, 0))
+        screen.blit(txt2, (600, 60))
+        text3 = fnt1.render("Running Time(sec): " +
+                            str(int(time.time() - startTime)), 1, (0, 0, 0))
+        screen.blit(text3, (600, 20))
+        element_width = (width - 150) // 150
+        boundry_arr = 900 / 150
+        boundry_grp = 550 / 100
+        pygame.draw.line(screen, (0, 0, 0), (0, 95), (900, 95), 6)
+
+        for i in range(1, 151):
+            pygame.draw.line(screen, arr_clr[i],
+                             (boundry_arr * i - 3, 100),
+                             (boundry_arr * i - 3,
+                              array[i] * boundry_grp + 100),
+                             element_width)
+
+    while run:
+        screen.fill((255, 255, 255))
+
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                run = False
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_r:
+                    generate_arr()
+                if event.key == pygame.K_RETURN:
+                    heapSort(array)
+        draw()
+        pygame.display.update()
+
+    pygame.quit()
+    status_label.config(text="Status: Heap Sort closed.")
+
+
+# 2. Set up the main application window
+root = tk.Tk()
+root.title("Two-Button Menu")
+root.geometry("300x200")
+
+# 3. Create the buttons and link them to the functions
+button1 = tk.Button(root, text="Insertion Sort", command=task_one, width=15, pady=5)
+button1.pack(pady=15)
+
+button2 = tk.Button(root, text="Heap Sort", command=task_two, width=15, pady=5)
+button2.pack(pady=10)
+
+status_label = tk.Label(root, text="Status: Waiting for input...")
+status_label.pack(pady=15)
+
+# 4. Start the application event loop
+root.mainloop()
